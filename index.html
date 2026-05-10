@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Algoritmo interactivo — Legg-Calvé-Perthes</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;0,9..144,900;1,9..144,300&family=DM+Sans:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fff7fb;
+  --surface:#fffafe;
+  --surface2:#fff0f8;
+  --ink:#371d42;
+  --ink2:#58345f;
+  --muted:#8b6b91;
+  --line:#ead4ef;
+  --line2:#d9b8e6;
+  --pink:#e87ab8;
+  --pink2:#ffd6eb;
+  --rose:#f29ab4;
+  --rose2:#ffe3ec;
+  --lilac:#a77be8;
+  --lilac2:#efe3ff;
+  --violet:#6d3b96;
+  --violet2:#e8d8f8;
+  --mint:#78c6a3;
+  --mint2:#e2f7ec;
+  --peach:#f4ad7c;
+  --peach2:#ffeddc;
+  --danger:#cb4b75;
+  --danger2:#ffe0ea;
+  --warn:#b17b20;
+  --warn2:#fff2cb;
+  --ok:#3c9873;
+  --ok2:#ddf7ec;
+  --r:18px;
+  --r-lg:28px;
+  --r-xl:36px;
+  --shadow:0 8px 24px rgba(91, 45, 110, .08),0 2px 6px rgba(91,45,110,.05);
+  --shadow-lg:0 24px 70px rgba(91, 45, 110, .16),0 8px 20px rgba(232,122,184,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;font-size:15px}
+body{
+  font-family:'DM Sans',sans-serif;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255,214,235,.75), transparent 28%),
+    radial-gradient(circle at 88% 10%, rgba(239,227,255,.85), transparent 28%),
+    radial-gradient(circle at 85% 92%, rgba(255,237,220,.72), transparent 30%),
+    linear-gradient(135deg,#fff7fb 0%,#f9f0ff 45%,#fff9f3 100%);
+  color:var(--ink);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+body::before, body::after{
+  content:'';position:fixed;z-index:-1;border-radius:999px;filter:blur(1px);opacity:.7;
+}
+body::before{width:340px;height:340px;left:-120px;top:160px;background:rgba(232,122,184,.16)}
+body::after{width:420px;height:420px;right:-180px;bottom:-80px;background:rgba(167,123,232,.16)}
+#topbar{
+  position:fixed;top:0;left:0;right:0;z-index:50;height:60px;
+  display:flex;align-items:center;gap:16px;padding:0 22px;
+  background:rgba(255,250,254,.86);backdrop-filter:blur(18px);
+  border-bottom:1px solid rgba(217,184,230,.65);
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:220px}
+.brand-mark{
+  width:36px;height:36px;border-radius:13px;
+  display:grid;place-items:center;color:white;
+  background:linear-gradient(145deg,var(--pink),var(--lilac));
+  box-shadow:0 8px 20px rgba(167,123,232,.25);
+}
+.brand-text{font-family:'Space Mono',monospace;font-size:.76rem;font-weight:700;color:var(--ink);line-height:1.1}
+.brand-text small{display:block;font-weight:400;color:var(--muted);font-size:.62rem;margin-top:2px}
+.progress-wrap{display:flex;align-items:center;gap:10px;flex:1;min-width:140px}
+.progress-track{height:6px;background:#f2dff1;border-radius:99px;overflow:hidden;flex:1;max-width:360px}
+.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--pink),var(--lilac),var(--peach));transition:width .45s cubic-bezier(.22,1,.36,1)}
+.progress-label{font-family:'Space Mono',monospace;color:var(--muted);font-size:.68rem;white-space:nowrap}
+.tb-actions{display:flex;gap:8px;align-items:center}
+.tb-btn{
+  border:1px solid var(--line2);background:rgba(255,255,255,.72);color:var(--ink2);
+  border-radius:11px;padding:7px 12px;font-weight:700;font-size:.75rem;cursor:pointer;
+  transition:.18s;font-family:'DM Sans',sans-serif;
+}
+.tb-btn:hover{transform:translateY(-1px);box-shadow:var(--shadow);border-color:var(--pink)}
+.tb-btn.primary{background:linear-gradient(145deg,var(--violet),var(--lilac));color:white;border:none}
+#crumb{
+  position:fixed;top:60px;left:0;right:0;z-index:45;height:34px;
+  display:flex;align-items:center;padding:0 24px;
+  background:rgba(255,247,251,.80);backdrop-filter:blur(12px);
+  border-bottom:1px solid rgba(234,212,239,.7);
+  font-family:'Space Mono',monospace;font-size:.68rem;color:var(--muted);
+  overflow-x:auto;white-space:nowrap;
+}
+.crumb-active{color:var(--violet);font-weight:700}.sep{color:#cdb1d9;padding:0 7px}
+#stage{max-width:980px;margin:0 auto;padding:120px 18px 70px}
+.slide{display:none}.slide.active{display:block;animation:slideIn .38s cubic-bezier(.22,1,.36,1) both}
+@keyframes slideIn{from{opacity:0;transform:translateY(24px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+.eyebrow{
+  display:flex;align-items:center;gap:9px;color:var(--pink);font-family:'Space Mono',monospace;
+  text-transform:uppercase;letter-spacing:1.1px;font-weight:700;font-size:.7rem;margin-bottom:12px
+}
+.eyebrow::before{content:'';width:26px;height:2px;border-radius:99px;background:linear-gradient(90deg,var(--pink),var(--lilac))}
+.slide-title{
+  font-family:'Fraunces',serif;font-weight:900;font-size:clamp(2.2rem,5vw,3.7rem);
+  line-height:.98;letter-spacing:-.035em;color:var(--ink);margin-bottom:14px
+}
+.slide-title em{font-style:italic;font-weight:300;color:var(--pink)}
+.slide-sub{max-width:650px;color:var(--muted);font-size:.96rem;line-height:1.68;margin-bottom:26px}
+.cover-hero{
+  position:relative;overflow:hidden;border-radius:var(--r-xl);box-shadow:var(--shadow-lg);
+  background:linear-gradient(135deg,#6d3b96 0%,#c86bc1 50%,#f29ab4 100%);margin-bottom:18px;
+}
+.cover-hero::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 78% 18%,rgba(255,255,255,.25),transparent 22%),radial-gradient(circle at 15% 80%,rgba(255,237,220,.25),transparent 28%)}
+.cover-hero::after{content:'✦';position:absolute;right:44px;top:34px;color:rgba(255,255,255,.55);font-size:42px}
+.cover-inner{position:relative;z-index:1;padding:54px 46px 42px;color:white}
+.cover-kicker{font-family:'Space Mono',monospace;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.68);font-size:.69rem;font-weight:700;margin-bottom:18px}
+.cover-h1{font-family:'Fraunces',serif;font-size:clamp(2.35rem,5vw,4rem);font-weight:900;line-height:.98;letter-spacing:-.04em;margin-bottom:16px}
+.cover-h1 em{font-style:italic;font-weight:300;color:#ffe6f3}
+.cover-lead{max-width:620px;color:rgba(255,255,255,.78);font-size:.98rem;line-height:1.65;margin-bottom:26px}
+.cover-tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:30px}.ctag{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.14);border-radius:999px;padding:6px 12px;font-size:.72rem;font-weight:700;color:rgba(255,255,255,.86)}
+.cover-cta{border:none;border-radius:15px;background:white;color:var(--violet);font-weight:900;padding:14px 24px;cursor:pointer;box-shadow:0 10px 28px rgba(55,29,66,.22);transition:.2s;font-family:'DM Sans',sans-serif;display:inline-flex;align-items:center;gap:9px}
+.cover-cta:hover{transform:translateY(-3px);box-shadow:0 16px 36px rgba(55,29,66,.28)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.stat{background:rgba(255,250,254,.82);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px;text-align:center;box-shadow:var(--shadow)}
+.stat-num{font-family:'Fraunces',serif;font-size:1.85rem;color:var(--pink);font-weight:900;line-height:1}.stat-lbl{color:var(--muted);font-size:.73rem;line-height:1.35;margin-top:6px}
+.card,.panel{background:rgba(255,250,254,.88);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow)}
+.panel{padding:24px;margin-bottom:20px}.panel-kicker{font-family:'Space Mono',monospace;font-size:.66rem;color:var(--pink);text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-bottom:8px}.panel h3{font-family:'Fraunces',serif;font-size:1.2rem;color:var(--ink);margin-bottom:7px}.panel p{color:var(--muted);line-height:1.6;font-size:.9rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:20px}.info{padding:18px}.info-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}.bubble{width:42px;height:42px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,var(--pink2),var(--lilac2));font-size:1.35rem;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}.info h4{font-family:'Fraunces',serif;color:var(--ink);font-size:1rem}.info ul{list-style:none}.info li{color:var(--muted);font-size:.84rem;line-height:1.45;padding:5px 0;border-bottom:1px solid #f4e7f5;display:flex;gap:8px}.info li:last-child{border-bottom:none}.info li::before{content:'•';color:var(--pink);font-weight:900}
+.yn-wrap{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:620px}.yn-btn{border:none;border-radius:var(--r-lg);overflow:hidden;cursor:pointer;box-shadow:var(--shadow);transition:.2s}.yn-btn:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg)}.yn-inner{padding:24px 18px;text-align:center}.yn-icon{font-size:2.3rem}.yn-label{font-family:'Fraunces',serif;font-size:1.35rem;font-weight:900;margin:5px 0}.yn-desc{font-size:.78rem;line-height:1.4}.yn-yes .yn-inner{background:linear-gradient(145deg,#ffd7eb,#d9c3ff);color:#5b2470}.yn-no .yn-inner{background:linear-gradient(145deg,#ffe0ea,#ffcfd6);color:#80334a}.yn-ok .yn-inner{background:linear-gradient(145deg,#ddf7ec,#cff0ff);color:#286c62}
+.nav-row{display:flex;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:20px;margin-top:22px}.go-btn{border:none;border-radius:13px;padding:12px 18px;font-weight:800;cursor:pointer;transition:.18s;font-family:'DM Sans',sans-serif}.go-btn.primary{background:linear-gradient(145deg,var(--violet),var(--lilac));color:white}.go-btn.ghost{background:rgba(255,255,255,.55);border:1px solid var(--line2);color:var(--muted)}.go-btn.danger{background:linear-gradient(145deg,#cb4b75,#f29ab4);color:white}.go-btn.success{background:linear-gradient(145deg,#3c9873,#78c6a3);color:white}.go-btn:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.outcome{display:flex;gap:15px;padding:20px;border-radius:var(--r-lg);margin-bottom:14px;border:1.5px solid;box-shadow:var(--shadow)}.outcome-icon{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:1.55rem;flex-shrink:0}.outcome h3{font-family:'Fraunces',serif;margin-bottom:7px}.outcome p,.outcome li{color:var(--muted);font-size:.86rem;line-height:1.5}.outcome ul{list-style:none}.outcome li{display:flex;gap:8px;padding:3px 0}.outcome li::before{content:'→';color:currentColor;opacity:.45;font-weight:900}.oc-danger{background:var(--danger2);border-color:#f5b4ca}.oc-danger .outcome-icon{background:#ffc4d8}.oc-danger h3{color:var(--danger)}.oc-ok{background:var(--ok2);border-color:#a7dec7}.oc-ok .outcome-icon{background:#bff0d9}.oc-ok h3{color:var(--ok)}.oc-warn{background:var(--warn2);border-color:#ead59b}.oc-warn .outcome-icon{background:#ffe6a8}.oc-warn h3{color:var(--warn)}.oc-purple{background:var(--lilac2);border-color:#d1b7f5}.oc-purple .outcome-icon{background:#dac6ff}.oc-purple h3{color:var(--violet)}
+.warn{border-left:5px solid var(--pink);background:rgba(255,214,235,.42);border-radius:0 16px 16px 0;padding:14px 16px;color:var(--ink2);font-size:.86rem;line-height:1.55;margin:14px 0}.warn strong{color:var(--violet)}
+.accordion-list{display:flex;flex-direction:column;gap:9px;margin-bottom:18px}.acc-item{background:rgba(255,250,254,.9);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}.acc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;cursor:pointer}.acc-head:hover{background:#fff1fa}.acc-title{font-family:'Fraunces',serif;font-weight:800}.acc-tag{font-family:'Space Mono',monospace;font-size:.64rem;font-weight:700;color:var(--violet);background:var(--lilac2);padding:4px 9px;border-radius:999px;margin-right:8px}.chev{width:26px;height:26px;display:grid;place-items:center;border-radius:9px;background:var(--surface2);color:var(--muted);transition:.2s}.acc-item.open .chev{transform:rotate(180deg)}.acc-body{display:none;border-top:1px solid var(--line);padding:15px 18px}.acc-item.open .acc-body{display:block}.acc-body p{color:var(--muted);font-size:.86rem;line-height:1.6;margin-bottom:10px}.mini-note{padding:11px 13px;border-radius:12px;background:var(--lilac2);color:var(--violet);font-size:.82rem;line-height:1.5;margin:8px 0}
+.cat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.cat{background:linear-gradient(180deg,#fffafd,#fff1fa);border:1px solid var(--line);border-radius:20px;padding:16px;text-align:center;box-shadow:var(--shadow);cursor:pointer;transition:.2s}.cat:hover{transform:translateY(-4px);border-color:var(--pink)}.cat-num{width:44px;height:44px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,var(--pink),var(--lilac));color:white;font-family:'Fraunces',serif;font-weight:900}.cat strong{display:block;color:var(--violet);font-family:'Fraunces',serif;margin-bottom:6px}.cat p{color:var(--muted);font-size:.82rem;line-height:1.45}
+.timeline{display:flex;flex-direction:column;margin-bottom:20px}.tl-row{display:flex;gap:12px}.tl-left{width:44px;display:flex;flex-direction:column;align-items:center;flex-shrink:0}.tl-num{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,var(--pink),var(--lilac));color:white;font-family:'Space Mono',monospace;font-weight:700}.tl-line{width:2px;flex:1;background:var(--line);margin:4px 0}.tl-row:last-child .tl-line{display:none}.tl-content{padding:5px 0 22px}.tl-content h4{font-family:'Fraunces',serif;font-size:1rem;color:var(--ink);margin-bottom:4px}.tl-content p{color:var(--muted);line-height:1.55;font-size:.85rem}
+.illus-layout{display:grid;grid-template-columns:1fr 260px;gap:18px;align-items:start}.illus-box{padding:16px;background:rgba(255,250,254,.9);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow)}.illus-caption{text-align:center;color:var(--muted);font-size:.72rem;margin-top:8px;font-style:italic}.section-label{display:inline-flex;gap:7px;align-items:center;border-radius:999px;padding:6px 13px;font-family:'Space Mono',monospace;font-size:.68rem;font-weight:700;text-transform:uppercase;margin-bottom:15px}.sl-pink{background:var(--pink2);color:#9e336d}.sl-purple{background:var(--lilac2);color:var(--violet)}.sl-green{background:var(--ok2);color:var(--ok)}.sl-warn{background:var(--warn2);color:var(--warn)}.sl-danger{background:var(--danger2);color:var(--danger)}
+#modal-overlay{display:none;position:fixed;inset:0;z-index:100;background:rgba(55,29,66,.48);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px}#modal-overlay.open{display:flex}#modal-box{background:var(--surface);border-radius:var(--r-xl);max-width:580px;width:100%;box-shadow:0 30px 90px rgba(55,29,66,.25);overflow:hidden;animation:modalIn .25s both}@keyframes modalIn{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:none}}.modal-head{display:flex;justify-content:space-between;align-items:center;padding:20px 24px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#fff1fa,#f4ecff)}.modal-head h3{font-family:'Fraunces',serif;color:var(--violet)}.modal-x{border:1px solid var(--line2);background:white;border-radius:10px;width:32px;height:32px;cursor:pointer;color:var(--muted)}.modal-body{padding:20px 24px}.modal-body p,.modal-body li{color:var(--muted);line-height:1.6;font-size:.9rem}.modal-body h4{font-family:'Fraunces',serif;color:var(--ink);margin:14px 0 7px}.modal-body ul{list-style:none}.modal-body li{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid #f4e7f5}.modal-body li::before{content:'✦';color:var(--pink);font-size:.7rem;margin-top:3px}
+@media(max-width:760px){#topbar{height:auto;min-height:62px;flex-wrap:wrap;padding:10px 14px}.brand{min-width:auto}.tb-actions{width:100%;justify-content:flex-end}#crumb{top:82px}.progress-wrap{order:3;width:100%}#stage{padding-top:150px}.stats,.cat-grid{grid-template-columns:1fr 1fr}.illus-layout{grid-template-columns:1fr}.illus-box{display:none}.yn-wrap{grid-template-columns:1fr}.cover-inner{padding:36px 26px}.slide-title{font-size:2.15rem}}
+@media(max-width:480px){.stats,.cat-grid{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="topbar">
+  <div class="brand">
+    <div class="brand-mark">🦴</div>
+    <div class="brand-text">PERTHES · Cadera<small>Algoritmo clínico · Primer nivel</small></div>
+  </div>
+  <div class="progress-wrap"><div class="progress-track"><div class="progress-fill" id="progFill"></div></div><div class="progress-label" id="progLabel">Inicio</div></div>
+  <div class="tb-actions"><button class="tb-btn" onclick="openModal('glosario')">Glosario</button><button class="tb-btn primary" onclick="goTo('s0')">↺ Inicio</button></div>
+</div>
+<div id="crumb"><span id="crumb-content">Inicio</span></div>
+<div id="modal-overlay" onclick="closeModalOutside(event)"><div id="modal-box"><div class="modal-head"><h3 id="modal-title">Título</h3><button class="modal-x" onclick="closeModal()">✕</button></div><div class="modal-body" id="modal-body"></div></div></div>
+<main id="stage">
+
+<section class="slide active" data-id="s0" data-prog="0" data-label="Inicio">
+  <div class="cover-hero"><div class="cover-inner">
+    <p class="cover-kicker">Traumatología y ortopedia · Pediatría · Primer nivel</p>
+    <h1 class="cover-h1">Enfermedad de<br><em>Legg-Calvé-Perthes</em></h1>
+    <p class="cover-lead">Algoritmo clínico interactivo para orientar la valoración inicial, sospecha diagnóstica, estudios, clasificación de Catterall, manejo inicial, referencia y seguimiento.</p>
+    <div class="cover-tags"><span class="ctag">🌸 Sospecha clínica</span><span class="ctag">🩻 Radiografía AP + rana</span><span class="ctag">✨ Catterall</span><span class="ctag">💜 Riesgo</span><span class="ctag">🦴 Ortopedia</span></div>
+    <button class="cover-cta" onclick="goTo('s1')">Iniciar algoritmo →</button>
+  </div></div>
+  <div class="stats">
+    <div class="stat"><div class="stat-num">4–10</div><div class="stat-lbl">años: rango típico de presentación</div></div>
+    <div class="stat"><div class="stat-num">Rx</div><div class="stat-lbl">AP de pelvis + lateral en rana</div></div>
+    <div class="stat"><div class="stat-num">I–IV</div><div class="stat-lbl">Catterall: extensión femoral</div></div>
+    <div class="stat"><div class="stat-num">+6</div><div class="stat-lbl">años: mayor riesgo de mal pronóstico</div></div>
+  </div>
+</section>
+
+<section class="slide" data-id="s1" data-prog="10" data-label="Inicio clínico">
+  <div class="eyebrow">Paso 1 de 9</div>
+  <h1 class="slide-title">Paciente con<br><em>cojera o dolor</em></h1>
+  <p class="slide-sub">El punto de entrada es un niño con cojera o dolor referido a cadera, ingle, muslo o rodilla. Perthes puede doler lejos de la cadera.</p>
+  <div class="illus-layout">
+    <div>
+      <div class="grid">
+        <div class="card info"><div class="info-head"><div class="bubble">🚶</div><h4>Motivo de consulta</h4></div><ul><li>Cojera progresiva o marcha antálgica</li><li>Dolor de cadera, ingle, muslo o rodilla</li><li>Limitación funcional para correr o jugar</li></ul></div>
+        <div class="card info"><div class="info-head"><div class="bubble">🩺</div><h4>Evaluación inicial</h4></div><ul><li>Signos vitales y estado general</li><li>Capacidad para apoyar</li><li>Antecedente de trauma</li><li>Exploración neurovascular</li></ul></div>
+      </div>
+      <div class="panel"><div class="panel-kicker">Decisión</div><h3>¿Hay datos de urgencia?</h3><p>Busca fiebre, mal estado general, dolor agudo intenso, incapacidad para apoyar, trauma importante, inflamación o déficit neurovascular.</p></div>
+      <div class="yn-wrap"><button class="yn-btn yn-yes" onclick="goTo('s2')"><div class="yn-inner"><div class="yn-icon">🚨</div><div class="yn-label">SÍ</div><div class="yn-desc">Ruta de referencia urgente</div></div></button><button class="yn-btn yn-ok" onclick="goTo('s3')"><div class="yn-inner"><div class="yn-icon">🌿</div><div class="yn-label">NO</div><div class="yn-desc">Paciente estable: continuar</div></div></button></div>
+    </div>
+    <div class="illus-box"><svg viewBox="0 0 220 250" width="100%"><defs><linearGradient id="g1" x1="0" x2="1"><stop stop-color="#ffd6eb"/><stop offset="1" stop-color="#efe3ff"/></linearGradient></defs><rect x="18" y="18" width="184" height="210" rx="34" fill="url(#g1)" stroke="#d9b8e6"/><circle cx="110" cy="68" r="28" fill="#a77be8" opacity=".85"/><path d="M94 113 Q111 95 128 113 L135 169 Q137 185 122 188 L112 149 L98 188 Q83 185 86 169Z" fill="#e87ab8" opacity=".85"/><path d="M76 124 Q52 142 68 160" stroke="#6d3b96" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M143 124 Q168 142 152 160" stroke="#6d3b96" stroke-width="8" stroke-linecap="round" fill="none"/><text x="110" y="220" text-anchor="middle" fill="#6d3b96" font-size="10" font-weight="700">Dolor referido a rodilla o muslo</text></svg><p class="illus-caption">Perthes puede presentarse como dolor de rodilla</p></div>
+  </div>
+  <div class="nav-row"><button class="go-btn ghost" onclick="goTo('s0')">← Portada</button></div>
+</section>
+
+<section class="slide" data-id="s2" data-prog="20" data-label="Urgencia">
+  <div class="section-label sl-danger">🚨 Ruta urgente</div>
+  <h1 class="slide-title">Referir<br><em>de forma urgente</em></h1>
+  <p class="slide-sub">Los datos sistémicos o incapacidad marcada para apoyar obligan a descartar diagnósticos graves antes de pensar en Perthes.</p>
+  <div class="outcome oc-danger"><div class="outcome-icon">⚠️</div><div><h3>Sospechar patología grave</h3><ul><li>Artritis séptica</li><li>Osteomielitis</li><li>Fractura o trauma importante</li><li>Tumor óseo</li><li>Déficit neurovascular</li></ul></div></div>
+  <div class="warn"><strong>Clave:</strong> si hay fiebre + dolor intenso + incapacidad para apoyar, no lo manejes como Perthes hasta descartar infección articular u ósea.</div>
+  <div class="nav-row"><button class="go-btn ghost" onclick="goTo('s1')">← Volver</button><button class="go-btn primary" onclick="goTo('s0')">Reiniciar</button></div>
+</section>
+
+<section class="slide" data-id="s3" data-prog="30" data-label="Sospecha clínica">
+  <div class="eyebrow">Paso 2 de 9</div>
+  <h1 class="slide-title">Buscar datos<br><em>compatibles con Perthes</em></h1>
+  <p class="slide-sub">Después de descartar urgencias, enfoca la historia y exploración hacia el patrón típico de Legg-Calvé-Perthes.</p>
+  <div class="grid">
+    <div class="card info"><div class="info-head"><div class="bubble">👦</div><h4>Perfil típico</h4></div><ul><li>Edad típica: 4–10 años</li><li>Cojera progresiva</li><li>Dolor insidioso</li><li>Sin fiebre ni toxicidad sistémica</li></ul></div>
+    <div class="card info"><div class="info-head"><div class="bubble">🦵</div><h4>Exploración de cadera</h4></div><ul><li>Limitación de abducción</li><li>Limitación de rotación interna</li><li>Dolor con movilidad</li><li>Marcha antálgica</li></ul></div>
+    <div class="card info"><div class="info-head"><div class="bubble">🧩</div><h4>Diferenciales</h4></div><ul><li>Sinovitis transitoria</li><li>Epifisiólisis</li><li>Displasia de cadera</li><li>Trauma o tumor</li></ul></div>
+  </div>
+  <div class="panel"><div class="panel-kicker">Decisión</div><h3>¿Hay sospecha clínica de Legg-Calvé-Perthes?</h3><p>Integra edad, cojera, dolor referido y limitación de abducción/rotación interna.</p></div>
+  <div class="yn-wrap"><button class="yn-btn yn-yes" onclick="goTo('s4')"><div class="yn-inner"><div class="yn-icon">🩻</div><div class="yn-label">SÍ</div><div class="yn-desc">Solicitar estudios iniciales</div></div></button><button class="yn-btn yn-no" onclick="goTo('s3b')"><div class="yn-inner"><div class="yn-icon">🔎</div><div class="yn-label">NO</div><div class="yn-desc">Pensar en otros diagnósticos</div></div></button></div>
+  <div class="nav-row"><button class="go-btn ghost" onclick="goTo('s1')">← Volver</button></div>
+</section>
+
+<section class="slide" data-id="s3b" data-prog="34" data-label="Diferenciales">
+  <div class="section-label sl-warn">🔎 Diagnósticos diferenciales</div>
+  <h1 class="slide-title">Si no parece Perthes,<br><em>reorienta el diagnóstico</em></h1>
+  <div class="outcome oc-warn"><div class="outcome-icon">🧠</div><div><h3>Considerar otras causas de cojera infantil</h3><ul><li>Sinovitis transitoria</li><li>Artritis séptica u osteomielitis</li><li>Epifisiólisis femoral proximal</li><li>Displasia de cadera</li><li>Trauma, fractura o tumor</li></ul></div></div>
+  <div class="nav-row"><button class="go-btn ghost" onclick="goTo('s3')">← Volver</button><button class="go-btn primary" onclick="goTo('s0')">Reiniciar</button></div>
+</section>
+
+<section class="slide" data-id="s4" data-prog="45" data-label="Radiografías">
+  <div class="eyebrow">Paso 3 de 9</div>
+  <h1 class="slide-title">Solicitar<br><em>radiografías iniciales</em></h1>
+  <p class="slide-sub">En sospecha clínica estable, el primer estudio recomendado es radiografía AP de pelvis y lateral en rana.</p>
+  <div class="illus-layout">
+    <div>
+      <div class="grid"><div class="card info"><div class="info-head"><div class="bubble">🩻</div><h4>Proyecciones</h4></div><ul><li>AP de pelvis</li><li>Lateral en rana</li><li>Comparar ambas caderas</li></ul></div><div class="card info"><div class="info-head"><div class="bubble">🧪</div><h4>Laboratorio</h4></div><ul><li>Solo si hay sospecha de infección</li><li>Fiebre o mal estado general</li><li>Dolor agudo intenso</li></ul></div></div>
+      <div class="panel"><div class="panel-kicker">Decisión</div><h3>¿La radiografía es compatible?</h3><p>Busca esclerosis, fragmentación, aplanamiento, fractura subcondral, colapso o subluxación lateral.</p></div>
+      <div class="yn-wrap"><button class="yn-btn yn-yes" onclick="goTo('s5')"><div class="yn-inner"><div class="yn-icon">✨</div><div class="yn-label">SÍ</div><div class="yn-desc">Continuar con Catterall</div></div></button><button class="yn-btn yn-no" onclick="goTo('s4b')"><div class="yn-inner"><div class="yn-icon">🌫️</div><div class="yn-label">NO</div><div class="yn-desc">Rx normal o dudosa</div></div></button></div>
+    </div>
+    <div class="illus-box"><svg viewBox="0 0 220 260" width="100%"><rect x="15" y="20" width="190" height="210" rx="30" fill="#fff1fa" stroke="#d9b8e6"/><ellipse cx="74" cy="110" rx="33" ry="30" fill="#efe3ff" stroke="#a77be8" stroke-width="2"/><ellipse cx="146" cy="110" rx="33" ry="30" fill="#efe3ff" stroke="#a77be8" stroke-width="2"/><circle cx="74" cy="108" r="18" fill="#c9a5f4"/><circle cx="152" cy="95" r="18" fill="#f29ab4"/><path d="M123 108 Q142 118 166 104" stroke="#cb4b75" stroke-width="3" stroke-dasharray="5 4" fill="none"/><line x1="30" y1="86" x2="190" y2="86" stroke="#cb4b75" stroke-width="1.5" stroke-dasharray="5 4"/><text x="110" y="208" text-anchor="middle" fill="#6d3b96" font-size="9" font-weight="700">AP pelvis + lateral en rana</text></svg><p class="illus-caption">Buscar cambios en la cabeza femoral</p></div>
+  </div>
+  <div class="nav-row"><button class="go-btn ghost" onclick="goTo('s3')">← Volver</button></div>
+</section>
+
+<section class="slide" data-id="s4b" data-prog="52" data-label="Rx normal o dudosa">
+  <div class="section-label sl-warn">🌫️ Rx normal o dudosa</div>
+  <h1 class="slide-title">Si la sospecha sigue alta,<br><em>no lo descartes</em></h1>
+  <div class="outcome oc-warn"><div class="outcome-icon">🧭</div><div><h3>Conducta sugerida</h3><ul><li>Reposo relativo</li><li>Analgesia</li><li>Evitar impacto, saltos y carrera</li><li>Referir si persiste sospecha</li><li>Considerar RM si radiografía es temprana o dudosa</li></ul></div></div>
+  <div class="nav-row"><button class="go-btn ghost" onclick="goTo('s4')">← Volver</button><button class="go-btn primary" onclick="goTo('s8')">Ir a seguimiento</button></div>
+</section>
+
+<section class="slide" data-id="s5" data-prog="62" data-label="Catterall">
+  <div class="eyebrow">Paso 4 de 9</div>
+  <h1 class="slide-title">Clasificar extensión<br><em>con Catterall</em></h1>
+  <p class="slide-sub">La clasificación de Catterall ayuda a describir qué tanta cabeza femoral está afectada. No reemplaza la valoración ortopédica, pero orienta el riesgo.</p>
+  <div class="cat-grid">
+    <div class="cat" onclick="openModal('cat1')"><div class="cat-num">I</div><strong>Grupo I</strong><p>Afectación mínima de la cabeza femoral.</p></div>
+    <div class="cat" onclick="openModal('cat2')"><div class="cat-num">II</div><strong>Grupo II</strong><p>Menos del 50% de la cabeza femoral afectada.</p></div>
+    <div class="cat" onclick="openModal('cat3')"><div class="cat-num">III</div><strong>Grupo III</strong><p>Más del 50% de la cabeza femoral afectada.</p></div>
+    <div class="cat" onclick="openModal('cat4')"><div class="cat-num">IV</div><strong>Grupo IV</strong><p>Afectación total de la cabeza femoral.</p></div>
+  </div>
+  <div class="warn"><strong>En lenguaje simple:</strong> Catterall responde “¿qué tanta cabeza femoral está comprometida?” Mientras mayor sea el grupo, mayor suele ser el riesgo de deformidad residual.</div>
+  <div class="nav-row"><button class="go-btn primary" onclick="goTo('s6')">Estratificar riesgo →</button><button class="go-btn ghost" onclick="goTo('s4')">← Volver</button></div>
+</section>
+
+<section class="slide" data-id="s6" data-prog="74" data-label="Riesgo">
+  <div class="eyebrow">Paso 5 de 9</div>
+  <h1 class="slide-title">Estratificar<br><em>riesgo clínico</em></h1>
+  <p class="slide-sub">Combina Catterall, edad, movilidad, dolor, colapso y subluxación. Esto define si el manejo puede ser conservador o requiere referencia preferente.</p>
+  <div class="grid">
+    <div class="outcome oc-ok"><div class="outcome-icon">🌿</div><div><h3>Bajo riesgo</h3><ul><li>Catterall I–II</li><li>Menor de 6 años</li><li>Buena movilidad</li><li>Sin colapso ni subluxación</li></ul></div></div>
+    <div class="outcome oc-danger"><div class="outcome-icon">💗</div><div><h3>Mayor riesgo</h3><ul><li>Catterall III–IV</li><li>Mayor de 6 años</li><li>Dolor persistente o rigidez</li><li>Colapso, subluxación o limitación marcada</li></ul></div></div>
+  </div>
+  <div class="panel"><div class="panel-kicker">Decisión</div><h3>¿El paciente tiene criterios de mayor riesgo?</h3><p>Selecciona SÍ si cumple Catterall III–IV, edad mayor de 6 años o datos de mala evolución/contención.</p></div>
+  <div class="yn-wrap"><button class="yn-btn yn-yes" onclick="goTo('s7b')"><div class="yn-inner"><div class="yn-icon">🦴</div><div class="yn-label">SÍ</div><div class="yn-desc">Referencia preferente</div></div></button><button class="yn-btn yn-ok" onclick="goTo('s7a')"><div class="yn-inner"><div class="yn-icon">🌱</div><div class="yn-label">NO</div><div class="yn-desc">Manejo conservador</div></div></button></div>
+  <div class="nav-row"><button class="go-btn ghost" onclick="goTo('s5')">← Volver</button></div>
+</section>
+
+<section class="slide" data-id="s7a" data-prog="84" data-label="Manejo conservador">
+  <div class="section-label sl-green">🌱 Bajo riesgo</div>
+  <h1 class="slide-title">Manejo inicial<br><em>conservador</em></h1>
+  <div class="outcome oc-ok"><div class="outcome-icon">💚</div><div><h3>Conducta en primer nivel</h3><ul><li>Reposo relativo</li><li>Evitar impacto, saltos y carrera</li><li>Analgesia según edad y peso</li><li>Educación familiar</li><li>Seguimiento clínico-radiográfico</li><li>Referencia no urgente a ortopedia</li></ul></div></div>
+  <div class="nav-row"><button class="go-btn primary" onclick="goTo('s8')">Seguimiento →</button><button class="go-btn ghost" onclick="goTo('s6')">← Riesgo</button></div>
+</section>
+
+<section class="slide" data-id="s7b" data-prog="84" data-label="Referencia preferente">
+  <div class="section-label sl-danger">💗 Mayor riesgo</div>
+  <h1 class="slide-title">Referencia preferente<br><em>a ortopedia</em></h1>
+  <div class="outcome oc-danger"><div class="outcome-icon">🦴</div><div><h3>Valorar tratamiento especializado</h3><ul><li>Fisioterapia guiada</li><li>Contención de la cabeza femoral</li><li>Ortesis si está indicado</li><li>Cirugía en casos seleccionados</li><li>Seguimiento radiográfico estrecho</li></ul></div></div>
+  <div class="warn"><strong>No indicar ortesis o cirugía desde primer nivel:</strong> la decisión debe hacerla ortopedia pediátrica según edad, movilidad, etapa radiográfica y contención.</div>
+  <div class="nav-row"><button class="go-btn primary" onclick="goTo('s8')">Seguimiento →</button><button class="go-btn ghost" onclick="goTo('s6')">← Riesgo</button></div>
+</section>
+
+<section class="slide" data-id="s8" data-prog="94" data-label="Seguimiento">
+  <div class="eyebrow">Paso 8 de 9</div>
+  <h1 class="slide-title">Seguimiento<br><em>clínico-radiográfico</em></h1>
+  <p class="slide-sub">Reevalúa dolor, marcha, movilidad, actividad física, adherencia y evolución radiográfica.</p>
+  <div class="timeline">
+    <div class="tl-row"><div class="tl-left"><div class="tl-num">1</div><div class="tl-line"></div></div><div class="tl-content"><h4>Dolor y marcha</h4><p>¿Disminuye el dolor?, ¿camina mejor?, ¿tolera actividad diaria?</p></div></div>
+    <div class="tl-row"><div class="tl-left"><div class="tl-num">2</div><div class="tl-line"></div></div><div class="tl-content"><h4>Movilidad</h4><p>Revisar abducción, rotación interna, rigidez y función.</p></div></div>
+    <div class="tl-row"><div class="tl-left"><div class="tl-num">3</div><div class="tl-line"></div></div><div class="tl-content"><h4>Radiografía</h4><p>Vigilar fragmentación, colapso, subluxación, remodelación y deformidad residual.</p></div></div>
+  </div>
+  <div class="panel"><div class="panel-kicker">Decisión final</div><h3>¿La evolución es favorable?</h3><p>Menor dolor, mejor movilidad, marcha funcional y sin progresión radiográfica.</p></div>
+  <div class="yn-wrap"><button class="yn-btn yn-ok" onclick="goTo('s9')"><div class="yn-inner"><div class="yn-icon">✨</div><div class="yn-label">SÍ</div><div class="yn-desc">Continuar manejo y controles</div></div></button><button class="yn-btn yn-yes" onclick="goTo('s8b')"><div class="yn-inner"><div class="yn-icon">⚠️</div><div class="yn-label">NO</div><div class="yn-desc">Sospechar complicación</div></div></button></div>
+  <div class="nav-row"><button class="go-btn ghost" onclick="goTo('s6')">← Riesgo</button></div>
+</section>
+
+<section class="slide" data-id="s8b" data-prog="96" data-label="Complicación">
+  <div class="section-label sl-danger">⚠️ Evolución no favorable</div>
+  <h1 class="slide-title">Sospechar<br><em>complicación</em></h1>
+  <div class="outcome oc-danger"><div class="outcome-icon">🚩</div><div><h3>Datos de alarma en seguimiento</h3><ul><li>Rigidez progresiva</li><li>Colapso femoral progresivo</li><li>Deformidad de cabeza femoral</li><li>Dolor crónico</li><li>Discrepancia de longitud</li><li>Alteración persistente de la marcha</li></ul></div></div>
+  <div class="nav-row"><button class="go-btn danger" onclick="goTo('s7b')">Referencia preferente</button><button class="go-btn ghost" onclick="goTo('s8')">← Seguimiento</button></div>
+</section>
+
+<section class="slide" data-id="s9" data-prog="100" data-label="Fin">
+  <div class="cover-hero"><div class="cover-inner">
+    <p class="cover-kicker">Cierre del algoritmo</p>
+    <h1 class="cover-h1">Alta funcional<br><em>y seguimiento establecido</em></h1>
+    <p class="cover-lead">Continuar manejo conservador, fisioterapia si está indicada, controles y alta funcional cuando camine sin dolor y con evolución favorable.</p>
+    <button class="cover-cta" onclick="goTo('s0')">Volver al inicio ↺</button>
+  </div></div>
+  <div class="warn"><strong>Uso educativo:</strong> debe adaptarse a criterios clínicos, recursos disponibles y protocolos institucionales.</div>
+</section>
+
+</main>
+<script>
+const MODAL_DATA={
+ glosario:{title:'Glosario rápido — Perthes',body:`<p><strong>Legg-Calvé-Perthes:</strong> necrosis avascular idiopática de la epífisis femoral capital en niños.</p><h4>Términos útiles</h4><ul><li><strong>Abducción:</strong> separación de la pierna respecto a la línea media.</li><li><strong>Rotación interna:</strong> giro del fémur hacia adentro; suele limitarse en Perthes.</li><li><strong>Fractura subcondral:</strong> línea radiográfica temprana bajo el cartílago.</li><li><strong>Colapso:</strong> pérdida de altura/esfericidad de la cabeza femoral.</li><li><strong>Subluxación lateral:</strong> pérdida parcial de cobertura de la cabeza femoral.</li></ul>`},
+ cat1:{title:'Catterall I',body:`<p>Afectación mínima de la cabeza femoral. Generalmente se asocia con mejor pronóstico si el niño es pequeño y conserva movilidad.</p>`},
+ cat2:{title:'Catterall II',body:`<p>Menos del 50% de la cabeza femoral afectada. Suele considerarse menor riesgo cuando no hay colapso, subluxación ni rigidez marcada.</p>`},
+ cat3:{title:'Catterall III',body:`<p>Más del 50% de la cabeza femoral afectada. Implica mayor extensión y requiere valoración ortopédica preferente.</p>`},
+ cat4:{title:'Catterall IV',body:`<p>Afectación total de la cabeza femoral. Se considera de alto riesgo por mayor posibilidad de deformidad residual.</p>`}
+};
+const slides=document.querySelectorAll('.slide');let currentSlide='s0';let history=[];
+function goTo(id,addHist=true){const cur=document.querySelector('.slide.active');if(cur)cur.classList.remove('active');if(addHist&&currentSlide!==id)history.push(currentSlide);currentSlide=id;const next=document.querySelector(`[data-id="${id}"]`);if(next){next.classList.add('active');document.getElementById('progFill').style.width=(next.dataset.prog||0)+'%';document.getElementById('progLabel').textContent=next.dataset.label||'';updateCrumb(next);window.scrollTo({top:0,behavior:'smooth'});}}
+function updateCrumb(el){const p=el.dataset.label||'Inicio';document.getElementById('crumb-content').innerHTML='<span>Perthes</span><span class="sep">›</span><span class="crumb-active">'+p+'</span>';}
+function toggleAcc(id){const el=document.getElementById(id);const open=el.classList.contains('open');document.querySelectorAll('.acc-item').forEach(x=>x.classList.remove('open'));if(!open)el.classList.add('open');}
+function openModal(key){const d=MODAL_DATA[key];if(!d)return;document.getElementById('modal-title').textContent=d.title;document.getElementById('modal-body').innerHTML=d.body;document.getElementById('modal-overlay').classList.add('open');}
+function closeModal(){document.getElementById('modal-overlay').classList.remove('open');}
+function closeModalOutside(e){if(e.target===document.getElementById('modal-overlay'))closeModal();}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+</script>
+</body>
+</html>
